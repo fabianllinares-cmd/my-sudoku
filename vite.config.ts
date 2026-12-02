@@ -46,6 +46,7 @@ const pwa = VitePWA({
 
 export default defineConfig({
   base: BASE,
+  build: { target: ["es2019", "safari13"] },
   plugins: [react(), ...(process.env.VITEST ? [] : [pwa])],
   server: {
     host: true,
