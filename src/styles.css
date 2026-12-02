@@ -72,6 +72,7 @@ body,
 }
 
 body {
+  min-height: 100vh;
   min-height: 100dvh;
   user-select: none;
   -webkit-user-select: none;
@@ -91,8 +92,10 @@ button:disabled {
 
 .app {
   width: min(100%, 460px);
+  min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
+  padding: 10px 12px 12px;
   padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
@@ -218,7 +221,7 @@ h1 {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   width: 100%;
   aspect-ratio: 1;
   background: var(--board);
@@ -360,7 +363,7 @@ h1 {
 
 .number-pad {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -503,4 +506,12 @@ h1 {
   .num-btn {
     min-height: 58px;
   }
+}
+
+/* Older Safari lacks aspect-ratio; keep the board square. */
+@supports not (aspect-ratio: 1) {
+  .board { position: relative; height: auto; grid-auto-rows: 1fr; }
+  .cell::before { content: ""; display: block; padding-top: 100%; }
+  .cell { min-width: 0; }
+  .cell > * { position: absolute; }
 }
