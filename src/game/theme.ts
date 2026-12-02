@@ -20,8 +20,12 @@ function storage(): Storage | null {
 
 /** Stored choice wins; otherwise follow the device preference. */
 export function loadTheme(): Theme {
-  const stored = storage()?.getItem(THEME_KEY);
-  if (isTheme(stored)) return stored;
+  try {
+    const stored = storage()?.getItem(THEME_KEY);
+    if (isTheme(stored)) return stored;
+  } catch {
+    // Safari can expose Storage but reject reads.
+  }
   if (typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches) {
     return "dark";
   }
