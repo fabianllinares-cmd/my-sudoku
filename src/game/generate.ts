@@ -2,38 +2,48 @@ import { generatePuzzle } from "../engine";
 import type { Difficulty, GeneratedPuzzle } from "../engine";
 
 export function generatePuzzleAsync(difficulty: Difficulty): Promise<GeneratedPuzzle> {
-  if (typeof Worker === "undefined") {
-    return Promise.resolve(generatePuzzle(difficulty));
-  }
-
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("../engine/generateWorker.ts", import.meta.url), {
-      type: "module",
-    });
-
+    let worker: Worker | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let settled = false;
+    const cleanup = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      worker?.terminate();
+    };
     const fallback = () => {
-      worker.terminate();
+      if (settled) return;
+      settled = true;
+      cleanup();
       try {
         resolve(generatePuzzle(difficulty));
       } catch (error) {
         reject(error);
       }
     };
-
-    const timer = window.setTimeout(fallback, 10000);
-
-    worker.onmessage = (event: MessageEvent<{ ok: boolean; result?: GeneratedPuzzle; error?: string }>) => {
-      window.clearTimeout(timer);
-      worker.terminate();
-      if (event.data.ok && event.data.result) resolve(event.data.result);
-      else reject(new Error(event.data.error ?? "Generation failed"));
-    };
-
-    worker.onerror = () => {
-      window.clearTimeout(timer);
+    try {
+      if (typeof Worker === "undefined") {
+        fallback();
+        return;
+      }
+      worker = new Worker(new URL("../engine/generateWorker.ts", import.meta.url), {
+        type: "module",
+      });
+      timer = setTimeout(fallback, 10000);
+      worker.onmessage = (event: MessageEvent<{ ok: boolean; result?: GeneratedPuzzle; error?: string }>) => {
+        if (settled) return;
+        if (!event.data.ok || !event.data.result) {
+          fallback();
+          return;
+        }
+        settled = true;
+        cleanup();
+        resolve(event.data.result);
+      };
+      worker.onerror = fallback;
+      worker.onmessageerror = fallback;
+      worker.postMessage({ type: "generate", difficulty });
+    } catch {
       fallback();
-    };
-
-    worker.postMessage({ type: "generate", difficulty });
+    }
   });
 }
