@@ -3,7 +3,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
-const BASE = "/my-sudoku/";
+// Pages supplies an empty path for a custom domain and a repository path otherwise.
+const BASE = process.env.PAGES_BASE_PATH === undefined
+  ? "/my-sudoku/"
+  : `${process.env.PAGES_BASE_PATH.replace(/\/$/, "")}/`;
 
 const pwa = VitePWA({
   registerType: "autoUpdate",
